@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Radar de mercado</title>
+<meta name="claude:search" content="Protótipo interativo de um aplicativo de análise de mercado para revendedores em marketplaces. Tem visão geral da categoria, ranking de produtos, simulador de margem e uma seção sobre o projeto. Usa apenas dados fictícios de demonstração e avisa que está em desenvolvimento. Em português.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: faixa de aviso, cabeçalho, abas, painel único por aba. */
+:root{
+  --bg:#f6f7f5; --ink:#17211f; --muted:#51615d; --line:#d6ddd9; --card:#ffffff;
+  --accent:#0f6b5c; --accent-ink:#ffffff; --soft:#e4f0ec;
+  --warn-bg:#fff3d1; --warn-ink:#5a3d00; --warn-line:#e3b93c;
+  --good:#1d7a3a; --bad:#b3261e; --mid:#8a6100;
+  --display:"Bricolage Grotesque","Segoe UI",sans-serif;
+  --body:"Source Sans 3","Segoe UI",system-ui,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#121917; --ink:#e6ece9; --muted:#9db0aa; --line:#2b3835; --card:#18211f;
+    --accent:#4fc3ab; --accent-ink:#0b1a16; --soft:#1d2d29;
+    --warn-bg:#3a2e0d; --warn-ink:#f3dc9a; --warn-line:#8a6d1c;
+    --good:#6fd08c; --bad:#ff8a80; --mid:#e8b95a; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#121917; --ink:#e6ece9; --muted:#9db0aa; --line:#2b3835; --card:#18211f;
+  --accent:#4fc3ab; --accent-ink:#0b1a16; --soft:#1d2d29;
+  --warn-bg:#3a2e0d; --warn-ink:#f3dc9a; --warn-line:#8a6d1c;
+  --good:#6fd08c; --bad:#ff8a80; --mid:#e8b95a; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.55}
+h1,h2,h3{font-family:var(--display);line-height:1.15;text-wrap:balance;margin:0}
+a{color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.wrap{max-width:960px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.banner{background:var(--warn-bg);color:var(--warn-ink);border-bottom:2px solid var(--warn-line);font-size:15px}
+.banner .wrap{padding-top:12px;padding-bottom:12px}
+.banner strong{display:block;text-transform:uppercase;letter-spacing:.03em;font-size:13px}
+</style>
+<div class="banner" role="note">
+  <div class="wrap">
+    <strong>Protótipo em desenvolvimento</strong>
+    Estamos em fase de protótipo e em mudança, então nada aqui é garantia. Todos os números desta página são <b>fictícios</b>, criados só para demonstrar as telas. Não são dados reais do Mercado Livre.
+  </div>
+</div>
+
+<style>
+header.top{padding:28px 0 16px}
+header.top h1{font-size:clamp(30px,5vw,42px)}
+header.top p{margin:6px 0 0;color:var(--muted);max-width:62ch}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:0}
+.tabs button{font:inherit;font-weight:600;color:var(--muted);background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;cursor:pointer}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent)}
+.panel{padding:24px 0 48px}
+.panel[hidden]{display:none}
+</style>
+<header class="top">
+  <div class="wrap">
+    <h1>Radar de mercado</h1>
+    <p>Análise de categoria para quem quer revender: demanda, concorrência, preços e margem. Categoria da demonstração: limpeza automotiva.</p>
+  </div>
+</header>
+<div class="wrap">
+  <div class="tabs" role="tablist" aria-label="Telas do protótipo">
+    <button role="tab" id="t-visao" aria-selected="true" aria-controls="p-visao">Visão geral</button>
+    <button role="tab" id="t-rank" aria-selected="false" aria-controls="p-rank">Ranking</button>
+    <button role="tab" id="t-sim" aria-selected="false" aria-controls="p-sim">Simulador de margem</button>
+    <button role="tab" id="t-sobre" aria-selected="false" aria-controls="p-sobre">Sobre o projeto</button>
+  </div>
+
+<style>
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:20px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px}
+.tile .k{font-size:14px;color:var(--muted)}
+.tile .v{font-family:var(--display);font-size:28px;margin:2px 0}
+.tile .n{font-size:14px;color:var(--muted)}
+.pill{display:inline-block;font-size:14px;font-weight:600;padding:2px 10px;border-radius:999px;background:var(--soft);color:var(--accent)}
+.pill.mid{color:var(--mid)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px;margin-bottom:16px}
+.box h2{font-size:21px;margin-bottom:10px}
+.bar{display:flex;height:22px;border-radius:5px;overflow:hidden;background:var(--line);margin:8px 0}
+.bar i{display:block;height:100%}
+.bar .a{background:var(--accent)}
+.legend{display:flex;gap:16px;font-size:15px;color:var(--muted);flex-wrap:wrap}
+.verdict{border-left:4px solid var(--accent)}
+.verdict ul{margin:8px 0 0;padding-left:20px}
+</style>
+  <section class="panel" id="p-visao" role="tabpanel" aria-labelledby="t-visao">
+    <div class="tiles">
+      <div class="tile"><div class="k">Demanda</div><div class="v">Alta</div><div class="n">Tendência de busca estável (fictício)</div></div>
+      <div class="tile"><div class="k">Concorrência</div><div class="v">Forte</div><div class="n"><span class="pill mid">Exemplo</span> muitos vendedores por produto</div></div>
+      <div class="tile"><div class="k">Faixa de preço</div><div class="v">R$ 18 a R$ 95</div><div class="n">Mediana R$ 39 (fictício)</div></div>
+      <div class="tile"><div class="k">Cobertura</div><div class="v">62%</div><div class="n">Do ranking era catálogo (fictício)</div></div>
+    </div>
+    <div class="box">
+      <h2>Catálogo contra anúncios livres</h2>
+      <div class="bar" role="img" aria-label="62% catálogo, 38% anúncios livres"><i class="a" style="width:62%"></i></div>
+      <div class="legend"><span>Catálogo 62%</span><span>Anúncios livres 38%</span></div>
+    </div>
+    <div class="box verdict">
+      <h2>Veredito de viabilidade (exemplo)</h2>
+      <p style="margin:0">Entrar nesta categoria só faz sentido nestas condições:</p>
+      <ul>
+        <li>Margem líquida de pelo menos 15% depois de tarifas, frete e imposto.</li>
+        <li>Preço dentro da faixa do líder de catálogo.</li>
+        <li>Foco em subcategorias com menos vendedores qualificados.</li>
+      </ul>
+    </div>
+  </section>
+
+<style>
+.tw{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;min-width:620px;font-size:16px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{font-size:14px;color:var(--muted);font-weight:600}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+tr:last-child td{border-bottom:0}
+.note{color:var(--muted);font-size:15px;margin:10px 0 0}
+</style>
+  <section class="panel" id="p-rank" role="tabpanel" aria-labelledby="t-rank" hidden>
+    <div class="tw">
+      <table>
+        <thead><tr><th class="num">#</th><th>Produto (fictício)</th><th>Marca</th><th class="num">Preço</th><th>Tipo</th><th class="num">Vendedores</th></tr></thead>
+        <tbody>
+          <tr><td class="num">1</td><td>Shampoo automotivo neutro 500 ml</td><td>Marca A</td><td class="num">R$ 29,90</td><td>Catálogo</td><td class="num">14</td></tr>
+          <tr><td class="num">2</td><td>Cera líquida protetora 300 ml</td><td>Marca B</td><td class="num">R$ 42,90</td><td>Catálogo</td><td class="num">9</td></tr>
+          <tr><td class="num">3</td><td>Limpa pneus em gel 500 ml</td><td>Marca A</td><td class="num">R$ 24,50</td><td>Catálogo</td><td class="num">11</td></tr>
+          <tr><td class="num">4</td><td>Kit lavagem com 3 itens</td><td>Marca C</td><td class="num">R$ 79,00</td><td>Anúncio livre</td><td class="num">1</td></tr>
+          <tr><td class="num">5</td><td>Vaporizador portátil para estofados</td><td>Marca D</td><td class="num">R$ 94,90</td><td>Catálogo</td><td class="num">4</td></tr>
+          <tr><td class="num">6</td><td>Limpador de vidros automotivo 500 ml</td><td>Marca B</td><td class="num">R$ 19,90</td><td>Catálogo</td><td class="num">17</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">Na versão real, esta tabela viria do ranking de mais vendidos e dos preços por vendedor nos produtos de catálogo. Nomes, marcas, preços e quantidades acima são inventados.</p>
+  </section>
+
+<style>
+.sim{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+@media (max-width:720px){.sim{grid-template-columns:1fr}}
+.field{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
+.field label{font-size:15px;color:var(--muted)}
+.field input{font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);width:100%}
+.res{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.res:last-child{border-bottom:0}
+.res b{font-variant-numeric:tabular-nums}
+.big{font-family:var(--display);font-size:34px}
+.good{color:var(--good)} .bad{color:var(--bad)}
+</style>
+  <section class="panel" id="p-sim" role="tabpanel" aria-labelledby="t-sim" hidden>
+    <div class="sim">
+      <div class="box">
+        <h2>Seus números</h2>
+        <div class="field"><label for="custo">Custo de compra (R$)</label><input id="custo" type="number" step="0.01" min="0" value="18"></div>
+        <div class="field"><label for="preco">Preço de venda (R$)</label><input id="preco" type="number" step="0.01" min="0" value="39.9"></div>
+        <div class="field"><label for="tarifa">Tarifa do marketplace (%)</label><input id="tarifa" type="number" step="0.1" min="0" value="14"></div>
+        <div class="field"><label for="fixa">Tarifa fixa por venda (R$)</label><input id="fixa" type="number" step="0.01" min="0" value="6.5"></div>
+        <div class="field"><label for="frete">Frete pago pelo vendedor (R$)</label><input id="frete" type="number" step="0.01" min="0" value="0"></div>
+        <div class="field"><label for="imposto">Imposto sobre a venda (%)</label><input id="imposto" type="number" step="0.1" min="0" value="6"></div>
+        <div class="field"><label for="emb">Embalagem (R$)</label><input id="emb" type="number" step="0.01" min="0" value="1.5"></div>
+        <div class="field"><label for="un">Vendas por mês (unidades)</label><input id="un" type="number" step="1" min="0" value="100"></div>
+        <p class="note" style="margin:0">Os valores iniciais são exemplos. Tarifas e impostos reais dependem da sua conta e da categoria.</p>
+      </div>
+      <div class="box">
+        <h2>Resultado</h2>
+        <div class="res"><span>Lucro por unidade</span><span class="big" id="r-lucro">-</span></div>
+        <div class="res"><span>Margem sobre o preço</span><b id="r-margem">-</b></div>
+        <div class="res"><span>Retorno sobre o custo</span><b id="r-roi">-</b></div>
+        <div class="res"><span>Tarifas e imposto por unidade</span><b id="r-taxas">-</b></div>
+        <div class="res"><span>Faturamento mensal</span><b id="r-fat">-</b></div>
+        <div class="res"><span>Lucro mensal</span><b id="r-lmes">-</b></div>
+        <div class="res"><span>Preço mínimo para ter 15% de margem</span><b id="r-min">-</b></div>
+      </div>
+    </div>
+  </section>
+
+<style>
+.about p{margin:0 0 14px;max-width:66ch}
+.about h2{font-size:24px;margin:26px 0 10px}
+.about h2:first-child{margin-top:0}
+.about ul{margin:0 0 14px;padding-left:22px;max-width:66ch}
+.about li{margin-bottom:6px}
+</style>
+  <section class="panel about" id="p-sobre" role="tabpanel" aria-labelledby="t-sobre" hidden>
+    <h2>O que o aplicativo pretende fazer</h2>
+    <p>O revendedor escolhe uma categoria. O app reúne os dados disponíveis, mostra demanda, concorrência, marcas e preços, calcula margem e lucro com os custos informados pelo usuário e indica em que condições vale entrar.</p>
+    <h2>De onde virão os dados</h2>
+    <ul>
+      <li><b>Lidos da API, com autorização do vendedor:</b> tendências, ranking dos mais vendidos, preços por vendedor em produtos de catálogo, marcas e categorias.</li>
+      <li><b>Estimativas, sempre identificadas:</b> vendas e faturamento de concorrentes e lucro projetado, já que o marketplace não divulga vendas de terceiros.</li>
+    </ul>
+    <h2>Uso da conta</h2>
+    <p>A intenção é que o app apenas leia dados para análise. Não foi pensado para publicar ou alterar anúncios, preços, estoque ou pedidos.</p>
+    <h2>Em que fase estamos</h2>
+    <p>Protótipo. Escopo, telas e fontes de dados ainda estão sendo definidos e podem mudar. Este projeto é independente e não é um produto oficial do marketplace.</p>
+  </section>
+</div>
+
+<script>
+// Abas
+(function(){
+  var tabs=[].slice.call(document.querySelectorAll('[role="tab"]'));
+  function show(t){
+    tabs.forEach(function(b){
+      var on=b===t;
+      b.setAttribute('aria-selected',on?'true':'false');
+      document.getElementById(b.getAttribute('aria-controls')).hidden=!on;
+    });
+  }
+  tabs.forEach(function(b,i){
+    b.addEventListener('click',function(){show(b)});
+    b.addEventListener('keydown',function(e){
+      var j=e.key==='ArrowRight'?i+1:e.key==='ArrowLeft'?i-1:-1;
+      if(j<0)return;
+      j=(j+tabs.length)%tabs.length;tabs[j].focus();show(tabs[j]);
+    });
+  });
+})();
+
+// Simulador de margem
+(function(){
+  var ids=['custo','preco','tarifa','fixa','frete','imposto','emb','un'];
+  function v(id){var n=parseFloat(document.getElementById(id).value);return isFinite(n)?n:0}
+  var brl=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
+  var pct=new Intl.NumberFormat('pt-BR',{style:'percent',minimumFractionDigits:1,maximumFractionDigits:1});
+  function set(id,t,cls){var e=document.getElementById(id);e.textContent=t;e.classList.remove('good','bad');if(cls)e.classList.add(cls)}
+  function calc(){
+    var custo=v('custo'),preco=v('preco'),tarifa=v('tarifa')/100,fixa=v('fixa'),frete=v('frete'),imp=v('imposto')/100,emb=v('emb'),un=v('un');
+    var taxas=preco*tarifa+fixa+preco*imp;
+    var lucro=preco-custo-taxas-frete-emb;
+    var margem=preco>0?lucro/preco:0;
+    var roi=custo>0?lucro/custo:0;
+    var cls=lucro>0?'good':(lucro<0?'bad':'');
+    set('r-lucro',brl.format(lucro),cls);
+    set('r-margem',pct.format(margem),cls);
+    set('r-roi',pct.format(roi),cls);
+    set('r-taxas',brl.format(taxas));
+    set('r-fat',brl.format(preco*un));
+    set('r-lmes',brl.format(lucro*un),cls);
+    var den=1-tarifa-imp-0.15;
+    set('r-min',den>0?brl.format((custo+fixa+frete+emb)/den):'inviável com essas taxas');
+  }
+  ids.forEach(function(id){document.getElementById(id).addEventListener('input',calc)});
+  calc();
+})();
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
